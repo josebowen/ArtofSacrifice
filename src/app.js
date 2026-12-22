@@ -182,6 +182,14 @@ function moves(co){
   if (!out.length) out.push('Your capital and your measures pointed the same way in every cycle.');
   return out.slice(0,4);
 }
+function follow(co, v){
+  const st = C.strategies[S.strat], no = co.said_no, big = M.OPTS.filter(o=>co.tot[o]>0).sort((a,b)=>co.tot[b]-co.tot[a])[0], qs = [
+    `You chose <b>${st.name}</b> and put ${Math.round(co.core*100)}% of your capital behind it. You rated the match as ${({hi:'close',mid:'partial',lo:'loose'})[S.self]}. Which chip would you move if you played again, and what would it cost you?`,
+    no.length ? `You put nothing into <b>${lc(C.opts[no[0]].name)}</b>. Make the case for it to your own board, then say why you still passed.` : 'You funded all ten lines. Which one would you defend last, and why is it still in the budget?',
+    `Your draw came in at ${Math.round(v)}. If it had gone the other way, what would you change about the decision, and what would you leave alone?`];
+  const log = [`Strategy: ${st.name}`, ...S.rounds.map((a,i)=>`Cycle ${i+1}: ${M.OPTS.filter(o=>a[o]>0).map(o=>`${lc(C.opts[o].name)} ${a[o]}`).join(', ')}`), `Largest total: ${big ? C.opts[big].name : 'none'}`, `Said no to: ${no.length ? no.map(o=>lc(C.opts[o].name)).join(', ') : 'nothing'}`, `Alignment score: ${co.score} of 100`];
+  return FU.html({ name:'The Art of Sacrifice', cls:'card', questions:qs, log, effort:EF.text() });
+}
 function debrief(){
   const co = M.coherence(S.rounds, S.kpis, S.strat); S.co = co;
   if (!S.self){ app.innerHTML = `<section class="card" style="max-width:760px;margin:8vh auto"><h2>Before the debrief</h2><fieldset><legend>How well did your capital match your strategy?</legend>${radios('self', [['hi','Closely'],['mid','Partly'],['lo','Loosely']], null)}</fieldset></section>`; return; }
@@ -202,6 +210,7 @@ function debrief(){
     <h3 style="margin-top:14px">What you funded</h3><div>${funded.map(o=>`<span class="pill">${C.opts[o].name}: ${co.tot[o]}</span>`).join('')}</div>
     <p class="mute" style="margin-top:10px">At the start you said ${g[1].toLowerCase()} of a budget should move to fund a new strategy. Your first budget moved ${Math.round(co.moved*100)}% away from the status quo plan. ${C.mck}<sup><a href="${C.sources.mck[1]}" target="_blank" rel="noopener">[${n1}]</a></sup></p></div></div>
   <div class="card" style="margin-top:16px"><h3>What you said you were giving up</h3>${(S.gave||[]).length ? S.gave.map((g,i)=>`<div class="memo">${C.news[i][0]}. You said: <b>${g.o==='none' ? 'nothing' : lc(C.opts[g.o].name)}</b>. ${g.o==='none' ? `You funded ${M.OPTS.filter(o=>S.rounds[i][o]>0).length} of ${M.OPTS.length} lines that cycle.` : (g.chips>0 ? `You still put ${plural(g.chips,'chip')} there.` : 'You put no chips there.')}</div>`).join('') : '<p class="mute">Not recorded.</p>'}${EF.html()}</div>
+  ${follow(co, v)}
   <div class="card" style="margin-top:16px"><h3>Your moves</h3>${moves(co).map(m=>`<div class="memo">${m}</div>`).join('')}
     <p style="margin-top:14px"><b>${C.transfer}</b></p>
     <div class="foot"><button class="ghost" data-about="1">How the score and the model work</button><button class="cta" data-go="reveal">See the real case</button></div></div>`;

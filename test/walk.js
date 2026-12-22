@@ -1,10 +1,10 @@
-const { chromium } = require('/opt/npm-tools/node_modules/playwright');
+const { chromium } = require('playwright-core');
 const path = require('path'); const out = path.join(__dirname, 'out'); require('fs').mkdirSync(out, { recursive: true });
 (async () => {
   const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
   for (const [name, vp] of [['desk', { width: 1600, height: 900 }], ['phone', { width: 390, height: 844 }]]) {
     const p = await b.newPage({ viewport: vp, deviceScaleFactor: name==='phone'?2:1 }); const errs = [];
-    p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !/fonts|ERR_/.test(m.text())) errs.push(m.text()); });
+    await p.route(/^https?:/, r => r.abort()); p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !/fonts|ERR_/.test(m.text())) errs.push(m.text()); });
     let n = 0; const shot = async l => p.screenshot({ path: `${out}/${name}-${String(n++).padStart(2,'0')}-${l}.png`, fullPage: name==='phone' });
     const click = async s => { await p.locator(s).first().click(); };
     const times = async (s, k) => { for (let i = 0; i < k; i++) await click(s); };
@@ -18,15 +18,15 @@ const path = require('path'); const out = path.join(__dirname, 'out'); require('
     if (!(await p.locator('#commit').isDisabled())) errs.push('commit should be disabled when over');
     await shot('r1-over'); await click('[data-deal=ptv]');
     for (const k of ['churn', 'homes', 'margin']) await click(`[data-kpi=${k}]`);
-    await shot('r1'); await click('#commit'); await shot('r1-memo'); await click('[data-next]');
+    await shot('r1'); await p.locator('#gave').selectOption({ index: 4 }); await click('#commit'); await shot('r1-memo'); await click('[data-next]');
     // cycle 2: swap margin for lev, borrow 2 and add to fiber
     await click('[data-kpi=margin]'); await click('[data-kpi=lev]'); await times('[data-inc=borrow]', 2); await times('[data-inc=fiber]', 2); await shot('r2');
-    await click('#commit'); await click('[data-next]');
+    await p.locator('#gave').selectOption({ index: 4 }); await click('#commit'); await click('[data-next]');
     const l3 = await p.locator('#left').innerText(); await shot('r3'); 
     while (!/All capital placed/.test(await p.locator('#left').innerText())) { const t = await p.locator('#left').innerText(); if (/Over/.test(t)) await click('[data-dec=dividend]'); else await click('[data-inc=debt]'); }
-    await click('#commit'); await shot('r3-memo'); await click('[data-next]');
+    await p.locator('#gave').selectOption({ index: 4 }); await click('#commit'); await shot('r3-memo'); await click('[data-next]');
     while (!/All capital placed/.test(await p.locator('#left').innerText())) { const t = await p.locator('#left').innerText(); if (/Over/.test(t)) await click('[data-dec=dividend]'); else await click('[data-inc=wireless]'); }
-    await shot('r4'); await click('#commit'); await click('[data-next]'); await p.waitForTimeout(200); await shot('futures');
+    await shot('r4'); await p.locator('#gave').selectOption({ index: 4 }); await click('#commit'); await click('[data-next]'); await p.waitForTimeout(200); await shot('futures');
     await click('#drawBtn'); await p.waitForTimeout(200); await shot('drawn'); await click('#toDeb');
     await p.locator('label.choice').nth(1).click(); await shot('debrief'); await click('[data-go=reveal]'); await shot('reveal');
     await click('#aboutBtn'); await shot('about'); await click('[data-close]');
